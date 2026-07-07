@@ -1,0 +1,172 @@
+/**
+ * GOOGLE APPS SCRIPT - FORMULÁRIO DE DEVOLUÇÕES (CORRIGIDO)
+ * Integrado com: https://docs.google.com/spreadsheets/d/1V3ZlZoLTzVxtUoNyVhOM03iSnRI1eoXr1E40ShgH-YM/edit?gid=0#gid=0
+ */
+
+const SHEET_ID = '1V3ZlZoLTzVxtUoNyVhOM03iSnRI1eoXr1E40ShgH-YM';
+
+/**
+ * Função principal que recebe os dados do formulário
+ */
+function doPost(e) {
+  try {
+    const sheet = SpreadsheetApp.openById(SHEET_ID).getActiveSheet();
+    
+    // Extrair dados JSON
+    const data = JSON.parse(e.postData.contents);
+    
+    Logger.log('Dados recebidos: ' + JSON.stringify(data));
+
+    // Pegar cabeçalhos da primeira linha
+    const headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
+    
+    Logger.log('Cabeçalhos: ' + JSON.stringify(headers));
+
+    // Criar array de valores mapeando exatamente com os cabeçalhos
+    const row = [];
+    
+    for (let i = 0; i < headers.length; i++) {
+      const header = headers[i];
+      const value = data[header] !== undefined ? data[header] : '';
+      row.push(value);
+      Logger.log('Coluna ' + i + ' (' + header + '): ' + value);
+    }
+
+    // Adicionar nova linha
+    sheet.appendRow(row);
+    
+    Logger.log('✓ Linha adicionada com sucesso!');
+
+    return ContentService.createTextOutput(JSON.stringify({
+      status: 'success',
+      message: 'Dados recebidos com sucesso!'
+    })).setMimeType(ContentService.MimeType.JSON);
+
+  } catch (error) {
+    Logger.log('✗ ERRO: ' + error.toString());
+    return ContentService.createTextOutput(JSON.stringify({
+      status: 'error',
+      message: error.toString()
+    })).setMimeType(ContentService.MimeType.JSON);
+  }
+}
+
+/**
+ * Função para limpar e recriar os cabeçalhos
+ * EXECUTE ESTA FUNÇÃO PRIMEIRA!
+ */
+function setupSheet() {
+  try {
+    const ss = SpreadsheetApp.openById(SHEET_ID);
+    const sheet = ss.getActiveSheet();
+
+    // LIMPAR PRIMEIRA LINHA PARA RECOMEÇAR LIMPO
+    sheet.deleteRow(1);
+
+    // Definir cabeçalhos EXATAMENTE na ordem do formulário
+    const headers = [
+      'Timestamp',
+      'Nome',
+      'ML',
+      'NF de venda',
+      'NF de devolução',
+      'NF de garantia',
+      'COI usado garantia',
+      'Nome Cliente',
+      'Cód. ou CPF',
+      'Itens devolvidos',
+      'Analisado por',
+      'ML está como',
+      'Chegou por qual meio de transporte',
+      'Tratamento Devolução/Garantia',
+      'Avaliado por',
+      'Reembolsado para',
+      'OBS',
+      'Foi feito ajuste no estoque',
+      'Código peça Física',
+      'Código peça NF',
+      'Houve revisão',
+      'Reputação',
+      'Taxa',
+      'N° venda',
+      'N° mediação',
+      'Link',
+      'Fotos'
+    ];
+
+    // Inserir cabeçalhos na primeira linha
+    sheet.insertRow(1, headers);
+
+    // Formatar cabeçalho
+    const headerRange = sheet.getRange(1, 1, 1, headers.length);
+    headerRange.setBackground('#667eea');
+    headerRange.setFontColor('#ffffff');
+    headerRange.setFontWeight('bold');
+    headerRange.setHorizontalAlignment('center');
+
+    // Congelar primeira linha
+    sheet.setFrozenRows(1);
+
+    // Ajustar largura
+    for (let i = 1; i <= headers.length; i++) {
+      sheet.autoResizeColumn(i);
+    }
+
+    Logger.log('✓ Cabeçalhos criados: ' + headers.length + ' colunas');
+    Logger.log('✓ Cabeçalhos: ' + JSON.stringify(headers));
+    
+  } catch (error) {
+    Logger.log('✗ ERRO em setupSheet: ' + error.toString());
+  }
+}
+
+/**
+ * Limpar todos os dados (útil para testes)
+ */
+function limparDados() {
+  const ss = SpreadsheetApp.openById(SHEET_ID);
+  const sheet = ss.getActiveSheet();
+  
+  const lastRow = sheet.getLastRow();
+  if (lastRow > 1) {
+    sheet.deleteRows(2, lastRow - 1);
+    Logger.log('✓ Dados apagados (mantido apenas cabeçalho)');
+  }
+}
+
+/**
+ * Teste de conexão
+ */
+function testConnection() {
+  try {
+    const ss = SpreadsheetApp.openById(SHEET_ID);
+    const sheet = ss.getActiveSheet();
+    
+    Logger.log('✓✓✓ TESTE DE CONEXÃO ✓✓✓');
+    Logger.log('✓ Planilha: ' + ss.getName());
+    Logger.log('✓ Aba ativa: ' + sheet.getName());
+    Logger.log('✓ Linhas: ' + sheet.getLastRow());
+    Logger.log('✓ Colunas: ' + sheet.getLastColumn());
+    
+    const headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
+    Logger.log('✓ Cabeçalhos: ' + JSON.stringify(headers));
+    
+  } catch (error) {
+    Logger.log('✗ Erro: ' + error.toString());
+  }
+}
+
+/**
+ * Adicionar filtro automático
+ */
+function adicionarFiltro() {
+  const ss = SpreadsheetApp.openById(SHEET_ID);
+  const sheet = ss.getActiveSheet();
+  const lastRow = sheet.getLastRow();
+  const lastColumn = sheet.getLastColumn();
+  
+  if (lastRow > 0) {
+    sheet.getRange(1, 1, lastRow, lastColumn).createFilter();
+    Logger.log('✓ Filtro adicionado!');
+  }
+}
